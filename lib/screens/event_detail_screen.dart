@@ -7,6 +7,7 @@ import '../theme/app_colors.dart';
 import '../theme/app_icons.dart';
 import '../services/event_service.dart';
 import '../main.dart' show supabase;
+import '../widgets/event/registration_form_sheet.dart';
 import 'qr_scan_screen.dart';
 
 class EventDetailScreen extends StatefulWidget {
@@ -20,6 +21,9 @@ class EventDetailScreen extends StatefulWidget {
 class _EventDetailScreenState extends State<EventDetailScreen> {
   Map<String, dynamic>? _myRegistration;
   bool _loadingRegistration = true;
+
+  /// True jika user sudah terdaftar (registrasi aktif, belum di-drop).
+  bool get _isRegistered => _myRegistration != null;
 
   @override
   void initState() {
@@ -94,7 +98,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                             color: context.textSecondary,
                           ),
                         ),
-                        const SizedBox(height: 14),
+                        const SizedBox(height: 10),
                         TextField(
                           controller: reasonController,
                           maxLines: 3,
@@ -120,7 +124,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                             ),
                           ),
                         ),
-                        const SizedBox(height: 20),
+                        const SizedBox(height: 12),
                         Row(
                           children: [
                             Expanded(
@@ -204,21 +208,258 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
     }
   }
 
-  Future<void> _openRegistrationForm(BuildContext context) async {
-    final url = widget.event.registrationFormUrl;
-    if (url == null || url.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Formulir pendaftaran belum tersedia')),
-      );
+  /// Buka pop-up formulir pendaftaran dinamis (menggantikan Google Form eksternal).
+  Future<void> _openRegistrationSheet() async {
+    // Kalau panitia belum membuat formulir pendaftaran, peserta tidak boleh
+    // langsung daftar — tampilkan notifikasi dulu (gaya seperti popup
+    // Dokumentasi/Sertifikat belum tersedia).
+    if (widget.event.formSchema.isEmpty) {
+      await _showFormNotOpenPopup();
       return;
     }
-    final uri = Uri.parse(url);
-    if (await canLaunchUrl(uri)) {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
-    } else if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Tidak bisa membuka tautan')),
-      );
+    final success = await RegistrationFormSheet.show(context, widget.event);
+    if (!success || !mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Pendaftaran berhasil! Kamu sekarang bisa scan absen.'),
+      ),
+    );
+    _checkRegistration();
+  }
+
+  /// Popup saat formulir pendaftaran belum dibuka/dibuat oleh panitia.
+  Future<void> _showFormNotOpenPopup() async {
+    await showGeneralDialog<bool>(
+      context: context,
+      barrierDismissible: true,
+      barrierLabel: 'Formulir Belum Dibuka',
+      barrierColor: Colors.black.withValues(alpha: 0.3),
+      transitionDuration: const Duration(milliseconds: 250),
+      pageBuilder: (context, anim1, anim2) => const SizedBox.shrink(),
+      transitionBuilder: (context, anim, secondaryAnim, child) {
+        return BackdropFilter(
+          filter: ImageFilter.blur(
+            sigmaX: 12 * anim.value,
+            sigmaY: 12 * anim.value,
+          ),
+          child: FadeTransition(
+            opacity: anim,
+            child: ScaleTransition(
+              scale: Tween<double>(begin: 0.92, end: 1.0).animate(
+                CurvedAnimation(parent: anim, curve: Curves.easeOutCubic),
+              ),
+              child: Center(
+                child: Material(
+                  color: Colors.transparent,
+                  child: Container(
+                    margin: const EdgeInsets.symmetric(horizontal: 32),
+                    padding: const EdgeInsets.all(24),
+                    decoration: BoxDecoration(
+                      color: context.surface,
+                      borderRadius: BorderRadius.circular(28),
+                      border: Border.all(color: context.border, width: 1),
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 56,
+                          height: 56,
+                          decoration: BoxDecoration(
+                            color: Colors.orange.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(18),
+                          ),
+                          child: const Icon(
+                            Icons.how_to_reg_outlined,
+                            color: Colors.orange,
+                            size: 28,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          'Formulir Belum Dibuka',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                            color: context.textPrimary,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Panitia belum membuka formulir pendaftaran event ini. '
+                          'Silakan cek kembali nanti setelah formulir tersedia.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 14,
+                            height: 1.4,
+                            color: context.textSecondary,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        SizedBox(
+                          width: double.infinity,
+                          height: 46,
+                          child: FilledButton(
+                            onPressed: () => Navigator.of(context).pop(true),
+                            style: FilledButton.styleFrom(
+                              backgroundColor: AppColors.primary,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                            ),
+                            child: const Text(
+                              'Mengerti',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  /// Popup peringatan belum terdaftar (gaya sama seperti popup
+  /// Dokumentasi/Sertifikat belum tersedia), dengan opsi langsung daftar.
+  Future<void> _showNotRegisteredPopup() async {
+    final daftarSekarang = await showGeneralDialog<bool>(
+      context: context,
+      barrierDismissible: true,
+      barrierLabel: 'Belum Terdaftar',
+      barrierColor: Colors.black.withValues(alpha: 0.3),
+      transitionDuration: const Duration(milliseconds: 250),
+      pageBuilder: (context, anim1, anim2) => const SizedBox.shrink(),
+      transitionBuilder: (context, anim, secondaryAnim, child) {
+        return BackdropFilter(
+          filter: ImageFilter.blur(
+            sigmaX: 12 * anim.value,
+            sigmaY: 12 * anim.value,
+          ),
+          child: FadeTransition(
+            opacity: anim,
+            child: ScaleTransition(
+              scale: Tween<double>(begin: 0.92, end: 1.0).animate(
+                CurvedAnimation(parent: anim, curve: Curves.easeOutCubic),
+              ),
+              child: Center(
+                child: Material(
+                  color: Colors.transparent,
+                  child: Container(
+                    margin: const EdgeInsets.symmetric(horizontal: 32),
+                    padding: const EdgeInsets.all(24),
+                    decoration: BoxDecoration(
+                      color: context.surface,
+                      borderRadius: BorderRadius.circular(28),
+                      border: Border.all(color: context.border, width: 1),
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 56,
+                          height: 56,
+                          decoration: BoxDecoration(
+                            color: Colors.orange.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(18),
+                          ),
+                          child: const Icon(
+                            Icons.how_to_reg_outlined,
+                            color: Colors.orange,
+                            size: 28,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          'Belum Terdaftar',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                            color: context.textPrimary,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Anda belum terdaftar di event ini. Silakan daftar terlebih dahulu untuk bisa scan absen.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 14,
+                            height: 1.4,
+                            color: context.textSecondary,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        SizedBox(
+                          width: double.infinity,
+                          height: 46,
+                          child: Container(
+                            decoration: BoxDecoration(
+                              gradient: AppColors.buttonGradient,
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: ElevatedButton(
+                              onPressed: () =>
+                                  Navigator.of(context).pop(true),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: Colors.transparent,
+                                disabledBackgroundColor: Colors.transparent,
+                                elevation: 0,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                              ),
+                              child: const Text(
+                                'Daftar Sekarang',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        SizedBox(
+                          width: double.infinity,
+                          height: 46,
+                          child: OutlinedButton(
+                            onPressed: () => Navigator.of(context).pop(false),
+                            style: OutlinedButton.styleFrom(
+                              side: const BorderSide(color: Colors.black12),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                            ),
+                            child: Text(
+                              'Nanti Saja',
+                              style: TextStyle(
+                                color: context.textSecondary,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+
+    if (daftarSekarang == true && mounted) {
+      await _openRegistrationSheet();
     }
   }
 
@@ -305,7 +546,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                             height: 1.4,
                           ),
                         ),
-                        const SizedBox(height: 20),
+                        const SizedBox(height: 12),
                         SizedBox(
                           width: double.infinity,
                           height: 46,
@@ -541,31 +782,37 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // ─── Scan Absen ───
-                if (!_loadingRegistration &&
-                    _myRegistration != null &&
-                    _myRegistration!['cancellation_requested'] != true) ...[
+                if (!_loadingRegistration) ...[
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
                     child: InkWell(
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => const QrScanScreen(),
-                          ),
-                        );
-                      },
+                      onTap: _isRegistered
+                          ? () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => const QrScanScreen(),
+                                ),
+                              );
+                            }
+                          : _showNotRegisteredPopup,
                       borderRadius: BorderRadius.circular(24),
                       child: Container(
                         width: double.infinity,
                         height: 116,
-                        padding: const EdgeInsets.symmetric(horizontal: 20),
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
                         decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [Color(0xFFFFE3EF), Color(0xFFDCE9FF)],
-                          ),
+                          gradient: _isRegistered
+                              ? const LinearGradient(
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                  colors: [
+                                    Color(0xFFFFE3EF),
+                                    Color(0xFFDCE9FF)
+                                  ],
+                                )
+                              : null,
+                          color: _isRegistered ? null : context.secondaryBg,
                           borderRadius: BorderRadius.circular(24),
                           border: Border.all(
                             color: Colors.black.withValues(alpha: 0.12),
@@ -578,19 +825,26 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                               width: 54,
                               height: 54,
                               decoration: BoxDecoration(
-                                gradient: const LinearGradient(
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
-                                  colors: [
-                                    Color(0xFF7C5CFC),
-                                    Color(0xFF3B82F6),
-                                  ],
-                                ),
+                                gradient: _isRegistered
+                                    ? const LinearGradient(
+                                        begin: Alignment.topLeft,
+                                        end: Alignment.bottomRight,
+                                        colors: [
+                                          Color(0xFF7C5CFC),
+                                          Color(0xFF3B82F6),
+                                        ],
+                                      )
+                                    : null,
+                                color: _isRegistered
+                                    ? null
+                                    : const Color(0xFF9E9E9E),
                                 borderRadius: BorderRadius.circular(17),
                               ),
-                              child: const Icon(
+                              child: Icon(
                                 Icons.qr_code_2_rounded,
-                                color: Colors.white,
+                                color: _isRegistered
+                                    ? Colors.white
+                                    : Colors.white70,
                                 size: 28,
                               ),
                             ),
@@ -605,12 +859,16 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                                     style: TextStyle(
                                       fontSize: 17,
                                       fontWeight: FontWeight.w800,
-                                      color: context.textPrimary,
+                                      color: _isRegistered
+                                          ? context.textPrimary
+                                          : context.textSecondary,
                                     ),
                                   ),
                                   const SizedBox(height: 3),
                                   Text(
-                                    'Scan QR untuk absen',
+                                    _isRegistered
+                                        ? 'Scan QR untuk absen'
+                                        : 'Daftar dulu untuk bisa absen',
                                     style: TextStyle(
                                       fontSize: 13,
                                       color: context.textSecondary,
@@ -619,9 +877,11 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                                 ],
                               ),
                             ),
-                            const Icon(
+                            Icon(
                               Icons.chevron_right_rounded,
-                              color: Colors.black38,
+                              color: _isRegistered
+                                  ? Colors.black38
+                                  : Colors.black26,
                               size: 26,
                             ),
                           ],
@@ -630,13 +890,13 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                     ),
                   ),
                 ],
-                const SizedBox(height: 24),
+                const SizedBox(height: 14),
 
                 // ─── Card Detail Event ───
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: Container(
-                    padding: const EdgeInsets.all(18),
+                    padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
                       color: context.surface,
                       borderRadius: BorderRadius.circular(28),
@@ -670,9 +930,9 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                             ],
                           ],
                         ),
-                        const SizedBox(height: 14),
+                        const SizedBox(height: 10),
                         const Divider(height: 1, thickness: 1),
-                        const SizedBox(height: 14),
+                        const SizedBox(height: 10),
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -698,9 +958,9 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                           ],
                         ),
                         if (widget.event.maxParticipants != null) ...[
-                          const SizedBox(height: 14),
+                          const SizedBox(height: 10),
                           const Divider(height: 1, thickness: 1),
-                          const SizedBox(height: 14),
+                          const SizedBox(height: 10),
                           _InfoRow(
                             icon: Icons.people_alt_outlined,
                             label: 'Kuota Peserta',
@@ -713,12 +973,12 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 12),
 
                 // ─── Dokumentasi & Sertifikat (hanya untuk completed) ───
                 if (widget.event.status == 'completed') ...[
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 24),
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: Row(
                       children: [
                         Expanded(
@@ -745,14 +1005,14 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 12),
                 ],
 
                 // ─── Card Deskripsi ───
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: Container(
-                    padding: const EdgeInsets.all(18),
+                    padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
                       color: context.surface,
                       borderRadius: BorderRadius.circular(28),
@@ -801,12 +1061,12 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 20),
 
                 // ─── Aksi ───
                 if (widget.event.status != 'completed')
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 24),
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: Column(
                       children: [
                         if (!_loadingRegistration &&
@@ -820,15 +1080,14 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                                 borderRadius: BorderRadius.circular(14),
                               ),
                               child: ElevatedButton.icon(
-                                onPressed: () =>
-                                    _openRegistrationForm(context),
+                                onPressed: _openRegistrationSheet,
                                 icon: const Icon(
                                   Icons.edit_document,
                                   color: Colors.white,
                                   size: 20,
                                 ),
                                 label: const Text(
-                                  'Formulir Pendaftaran',
+                                  'Daftar',
                                   style: TextStyle(
                                     fontSize: 15,
                                     fontWeight: FontWeight.w600,
@@ -850,7 +1109,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                           const SizedBox(height: 8),
                           Center(
                             child: Text(
-                              'Akan membuka Google Form di luar aplikasi',
+                              'Isi formulir pendaftaran langsung di aplikasi',
                               style: TextStyle(
                                 fontSize: 12,
                                 color: context.textSecondary,
@@ -929,7 +1188,8 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                       ],
                     ),
                   ),
-                const SizedBox(height: 32),
+                const SizedBox(height: 20),
+                SizedBox(height: MediaQuery.paddingOf(context).bottom + 24),
               ],
             ),
           ),

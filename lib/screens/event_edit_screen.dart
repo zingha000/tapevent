@@ -22,7 +22,6 @@ class _EventEditScreenState extends State<EventEditScreen> {
   late final TextEditingController _organizerController;
   late final TextEditingController _contactController;
   late final TextEditingController _maxParticipantsController;
-  late final TextEditingController _formUrlController;
 
   Uint8List? _newBannerBytes;
   bool _isSaving = false;
@@ -62,9 +61,6 @@ class _EventEditScreenState extends State<EventEditScreen> {
     _maxParticipantsController = TextEditingController(
       text: widget.event.maxParticipants?.toString() ?? '',
     );
-    _formUrlController = TextEditingController(
-      text: widget.event.registrationFormUrl ?? '',
-    );
     _category = widget.event.category;
     _startDate = widget.event.startDate;
     _endDate = widget.event.endDate;
@@ -79,7 +75,6 @@ class _EventEditScreenState extends State<EventEditScreen> {
     _organizerController.dispose();
     _contactController.dispose();
     _maxParticipantsController.dispose();
-    _formUrlController.dispose();
     super.dispose();
   }
 
@@ -196,17 +191,6 @@ class _EventEditScreenState extends State<EventEditScreen> {
       );
       return;
     }
-    final formUrl = _formUrlController.text.trim();
-    if (formUrl.isNotEmpty && !EventService.isGoogleFormUrl(formUrl)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Link harus berupa Google Form (forms.gle / docs.google.com/forms)',
-          ),
-        ),
-      );
-      return;
-    }
     final maxParticipantsRaw = _maxParticipantsController.text.trim();
     final maxParticipants = maxParticipantsRaw.isEmpty
         ? null
@@ -241,7 +225,6 @@ class _EventEditScreenState extends State<EventEditScreen> {
         'contact_person': _contactController.text.trim().isEmpty
             ? null
             : _contactController.text.trim(),
-        'registration_form_url': formUrl.isEmpty ? null : formUrl,
         'banner_url': bannerUrl,
       });
 
@@ -270,7 +253,7 @@ class _EventEditScreenState extends State<EventEditScreen> {
         contactPerson: _contactController.text.trim().isEmpty
             ? null
             : _contactController.text.trim(),
-        registrationFormUrl: formUrl.isEmpty ? null : formUrl,
+        formSchema: widget.event.formSchema,
         accessCode: widget.event.accessCode,
         status: widget.event.status,
         documentationUrl: widget.event.documentationUrl,
@@ -366,7 +349,7 @@ class _EventEditScreenState extends State<EventEditScreen> {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+            padding: const EdgeInsets.fromLTRB(16, 20, 20, 0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -540,21 +523,6 @@ class _EventEditScreenState extends State<EventEditScreen> {
                         decoration: _decoration('Nomor kontak'),
                       ),
                       const SizedBox(height: 16),
-
-                      _Label('Link Formulir Pendaftaran (Google Form)'),
-                      TextField(
-                        controller: _formUrlController,
-                        keyboardType: TextInputType.url,
-                        decoration: _decoration('https://forms.gle/...'),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        'Hanya link Google Form yang diizinkan (contoh: https://forms.gle/... atau https://docs.google.com/forms/...)',
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: context.textSecondary,
-                        ),
-                      ),
                     ],
                   ),
                 ),

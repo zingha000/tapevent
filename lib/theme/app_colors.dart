@@ -47,6 +47,13 @@ class AppColors {
     colors: [Color(0xFF0096EF), Color(0xFF0052D7)],
   );
 
+  // ===== Tombol merah =====
+  static const LinearGradient buttonGradientRed = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFFFF2D4D), Color(0xFFB80028)],
+  );
+
   static const LinearGradient splashGradient = LinearGradient(
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,

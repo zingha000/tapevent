@@ -2,31 +2,24 @@ import 'package:flutter/material.dart';
 import '../../theme/app_colors.dart';
 
 class HeaderSection extends StatelessWidget {
-  const HeaderSection({super.key});
+  final String title;
+  final String subtitle;
+
+  const HeaderSection({
+    super.key,
+    required this.title,
+    required this.subtitle,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Column(
       children: [
-        Container(
-          width: 72,
-          height: 72,
-          decoration: BoxDecoration(
-            color: AppColors.primary.withValues(alpha: 0.1),
-            shape: BoxShape.circle,
-          ),
-          child: const Icon(
-            Icons.person_rounded,
-            size: 36,
-            color: AppColors.primary,
-          ),
-        ),
-        const SizedBox(height: 24),
         Text(
-          'Buat Akun',
+          title,
           textAlign: TextAlign.center,
           style: TextStyle(
-            fontSize: 32,
+            fontSize: 28,
             fontWeight: FontWeight.bold,
             color: context.textPrimary,
             letterSpacing: -0.32,
@@ -34,10 +27,10 @@ class HeaderSection extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         Text(
-          'Daftar untuk mulai menggunakan TapEvent',
+          subtitle,
           textAlign: TextAlign.center,
           style: TextStyle(
-            fontSize: 16,
+            fontSize: 15,
             fontWeight: FontWeight.w500,
             color: context.textSecondary,
           ),

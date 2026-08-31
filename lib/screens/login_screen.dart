@@ -117,9 +117,9 @@ class _LoginScreenState extends State<LoginScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: context.bg,
+      resizeToAvoidBottomInset: false,
       body: Stack(
         children: [
-          // ===== Background login =====
           Positioned.fill(
             child: Image.asset(
               'assets/images/bg_login.png',
@@ -132,107 +132,118 @@ class _LoginScreenState extends State<LoginScreen>
               child: SlideTransition(
                 position: _slideAnim,
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 24,
-                    vertical: 48,
+                  padding: EdgeInsets.fromLTRB(
+                    24,
+                    MediaQuery.of(context).size.height * 0.12,
+                    24,
+                    MediaQuery.viewInsetsOf(context).bottom + 48,
                   ),
                   child: Center(
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 420),
-                      child: Form(
-                        key: _formKey,
-                        onChanged: () => setState(() {}),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            const HeaderSection(),
-                            const SizedBox(height: 32),
-                            AppTextField(
-                              controller: _emailController,
-                              label: 'Email',
-                              hint: 'nama@email.com',
-                              icon: Icons.mail_outline_rounded,
-                              keyboardType: TextInputType.emailAddress,
-                              focusNode: _emailFocus,
-                              nextFocusNode: _passwordFocus,
-                              showSuccess:
-                                  _emailController.text.contains('@') &&
-                                  _emailController.text.trim().isNotEmpty,
-                              validator: (v) {
-                                if (v == null || v.trim().isEmpty) {
-                                  return 'Email wajib diisi';
-                                }
-                                if (!v.contains('@')) {
-                                  return 'Format email tidak valid';
-                                }
-                                return null;
-                              },
-                            ),
-                            const SizedBox(height: 16),
-                            PasswordField(
-                              controller: _passwordController,
-                              label: 'Password',
-                              hint: 'Masukkan password',
-                              obscureText: _obscurePassword,
-                              onToggleVisibility: () => setState(
-                                () =>
-                                    _obscurePassword =
-                                        !_obscurePassword,
+                      child: Container(
+                        padding: const EdgeInsets.all(24),
+                        decoration: BoxDecoration(
+                          color: context.surface,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: context.border, width: 1),
+                        ),
+                        child: Form(
+                          key: _formKey,
+                          onChanged: () => setState(() {}),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              const HeaderSection(
+                                title: 'Masuk',
+                                subtitle: 'Selamat datang kembali di TapEvent',
                               ),
-                              focusNode: _passwordFocus,
-                              textInputAction: TextInputAction.done,
-                              showStrengthIndicator: false,
-                              validator: (v) {
-                                if (v == null || v.isEmpty) {
-                                  return 'Password wajib diisi';
-                                }
-                                if (v.length < 6) {
-                                  return 'Password minimal 6 karakter';
-                                }
-                                return null;
-                              },
-                            ),
-                            const SizedBox(height: 32),
-                            PrimaryButton(
-                              label: 'Masuk',
-                              isLoading: _isLoading,
-                              onPressed: _login,
-                            ),
-                            const SizedBox(height: 20),
-                            Wrap(
-                              alignment: WrapAlignment.center,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              children: [
-                                Text(
-                                  'Belum punya akun? ',
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w400,
-                                    color: context.textSecondary,
-                                  ),
+                              const SizedBox(height: 28),
+                              AppTextField(
+                                controller: _emailController,
+                                label: 'Email',
+                                hint: 'nama@email.com',
+                                icon: Icons.mail_outline_rounded,
+                                keyboardType: TextInputType.emailAddress,
+                                focusNode: _emailFocus,
+                                nextFocusNode: _passwordFocus,
+                                showSuccess:
+                                    _emailController.text.contains('@') &&
+                                    _emailController.text.trim().isNotEmpty,
+                                validator: (v) {
+                                  if (v == null || v.trim().isEmpty) {
+                                    return 'Email wajib diisi';
+                                  }
+                                  if (!v.contains('@')) {
+                                    return 'Format email tidak valid';
+                                  }
+                                  return null;
+                                },
+                              ),
+                              const SizedBox(height: 16),
+                              PasswordField(
+                                controller: _passwordController,
+                                label: 'Password',
+                                hint: 'Masukkan password',
+                                obscureText: _obscurePassword,
+                                onToggleVisibility: () => setState(
+                                  () => _obscurePassword = !_obscurePassword,
                                 ),
-                                GestureDetector(
-                                  onTap: () {
-                                    Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                        builder: (_) =>
-                                            const RegisterScreen(),
-                                      ),
-                                    );
-                                  },
-                                  child: Text(
-                                    'Daftar sekarang',
+                                focusNode: _passwordFocus,
+                                textInputAction: TextInputAction.done,
+                                showStrengthIndicator: false,
+                                validator: (v) {
+                                  if (v == null || v.isEmpty) {
+                                    return 'Password wajib diisi';
+                                  }
+                                  if (v.length < 6) {
+                                    return 'Password minimal 6 karakter';
+                                  }
+                                  return null;
+                                },
+                              ),
+                              const SizedBox(height: 32),
+                              PrimaryButton(
+                                label: 'Masuk',
+                                isLoading: _isLoading,
+                                onPressed: _login,
+                              ),
+                              const SizedBox(height: 20),
+                              Wrap(
+                                alignment: WrapAlignment.center,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  Text(
+                                    'Belum punya akun? ',
                                     style: TextStyle(
                                       fontSize: 13,
-                                      fontWeight: FontWeight.w600,
-                                      color: context.linkBlue,
+                                      fontWeight: FontWeight.w400,
+                                      color: context.textSecondary,
                                     ),
                                   ),
-                                ),
-                              ],
-                            ),
-                          ],
+                                  GestureDetector(
+                                    onTap: () {
+                                      Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (_) =>
+                                              const RegisterScreen(),
+                                        ),
+                                      );
+                                    },
+                                    child: Text(
+                                      'Daftar sekarang',
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w600,
+                                        color: context.linkBlue,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -241,7 +252,6 @@ class _LoginScreenState extends State<LoginScreen>
               ),
             ),
           ),
-          // ---- Tombol back ke halaman sebelumnya (onboarding) ----
           SafeArea(
             child: Align(
               alignment: Alignment.topLeft,

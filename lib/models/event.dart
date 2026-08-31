@@ -1,3 +1,5 @@
+import 'form_field_schema.dart';
+
 class Event {
   final String id;
   final String title;
@@ -11,7 +13,9 @@ class Event {
   final String? location;
   final String organizerName;
   final String? contactPerson;
-  final String? registrationFormUrl;
+  final List<FormFieldSchema> formSchema;
+  final String formTitle;
+  final String formDescription;
   final String accessCode;
   final String status;
   final String? documentationUrl;
@@ -35,7 +39,9 @@ class Event {
     this.location,
     required this.organizerName,
     this.contactPerson,
-    this.registrationFormUrl,
+    this.formSchema = const [],
+    this.formTitle = '',
+    this.formDescription = '',
     required this.accessCode,
     required this.status,
     this.documentationUrl,
@@ -48,6 +54,7 @@ class Event {
   });
 
   factory Event.fromJson(Map<String, dynamic> json) {
+    final formDoc = FormSchemaDocument.fromDynamic(json['form_schema']);
     return Event(
       id: json['id'],
       title: json['title'],
@@ -61,7 +68,9 @@ class Event {
       location: json['location'],
       organizerName: json['organizer_name'],
       contactPerson: json['contact_person'],
-      registrationFormUrl: json['registration_form_url'],
+      formSchema: formDoc.fields,
+      formTitle: formDoc.title,
+      formDescription: formDoc.description,
       accessCode: json['access_code'],
       status: json['status'],
       documentationUrl: json['documentation_url'],
@@ -87,6 +96,9 @@ class Event {
     int? maxParticipants,
     String? location,
     int? participantCount,
+    List<FormFieldSchema>? formSchema,
+    String? formTitle,
+    String? formDescription,
   }) {
     return Event(
       id: id,
@@ -101,7 +113,9 @@ class Event {
       location: location ?? this.location,
       organizerName: organizerName ?? this.organizerName,
       contactPerson: contactPerson ?? this.contactPerson,
-      registrationFormUrl: registrationFormUrl,
+      formSchema: formSchema ?? this.formSchema,
+      formTitle: formTitle ?? this.formTitle,
+      formDescription: formDescription ?? this.formDescription,
       accessCode: accessCode ?? this.accessCode,
       status: status ?? this.status,
       documentationUrl: documentationUrl,

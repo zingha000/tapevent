@@ -26,16 +26,20 @@ class FloatingBottomNavBar extends StatelessWidget {
     final isDark = context.isDark;
     return SafeArea(
       top: false,
-      minimum: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+      minimum: const EdgeInsets.fromLTRB(16, 0, 20, 56),
       child: Container(
         height: 64,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(32),
           boxShadow: [
+            // Shadow merata ke segala arah (kanan-kiri-atas-bawah).
             BoxShadow(
-              color: Colors.black.withValues(alpha: isDark ? 0.4 : 0.1),
-              blurRadius: 20,
-              offset: const Offset(0, 8),
+              color: Colors.black.withValues(alpha: isDark ? 0.45 : 0.12),
+              blurRadius: 10,
+            ),
+            BoxShadow(
+              color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.06),
+              blurRadius: 24,
             ),
           ],
         ),

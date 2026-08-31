@@ -15,6 +15,13 @@ analyzer:
     # js_interop handling on non-web targets, so analyzing it produces
     # spurious errors. It is excluded from analysis but still compiled for web.
     - lib/web/pdf_web.dart
+    - build/**
+    - android/**
+    - ios/**
+    - web/**
+    - windows/**
+    - macos/**
+    - linux/**
 
 linter:
   # The lint rules applied to this project can be customized in the

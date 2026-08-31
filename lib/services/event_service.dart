@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import '../models/event.dart';
+import '../models/form_field_schema.dart';
 import '../main.dart' show supabase;
 
 class EventService {
@@ -73,7 +74,7 @@ class EventService {
     String? location,
     required String organizerName,
     String? contactPerson,
-    String? registrationFormUrl,
+    List<FormFieldSchema>? formSchema,
     String? proofDocumentUrl,
     required String createdBy,
   }) async {
@@ -89,7 +90,7 @@ class EventService {
       'location': ?location,
       'organizer_name': organizerName,
       'contact_person': contactPerson,
-      'registration_form_url': registrationFormUrl,
+      'form_schema': FormFieldSchema.listToJson(formSchema),
       'proof_document_url': proofDocumentUrl,
       'created_by': createdBy,
       'qr_secret': _generateQrSecret(),
@@ -97,18 +98,6 @@ class EventService {
       'access_code': _generateRandomCode(),
     }).select().single();
     return Event.fromJson(data);
-  }
-
-  /// Cek apakah sebuah URL adalah link Google Form yang valid.
-  /// Format yang diizinkan: forms.gle/..., docs.google.com/forms/..., forms.google.com/...
-  static bool isGoogleFormUrl(String url) {
-    final u = url.trim().toLowerCase();
-    return u.startsWith('https://forms.gle/') ||
-        u.startsWith('http://forms.gle/') ||
-        u.startsWith('https://docs.google.com/forms/') ||
-        u.startsWith('http://docs.google.com/forms/') ||
-        u.startsWith('https://forms.google.com/') ||
-        u.startsWith('http://forms.google.com/');
   }
 
   /// Update field apa saja pada event (dipakai untuk edit judul, deskripsi, banner, dst)
@@ -180,35 +169,6 @@ class EventService {
     return all;
   }
 
-  /// Cocokkan daftar NIM dari CSV ke profiles, insert ke registrations.
-  /// Return: {matched: jumlah berhasil, unmatched: List NIM yang tidak ditemukan}
-  static Future<Map<String, dynamic>> uploadParticipants(String eventId, List<String> nims) async {
-    final cleanNims = nims.map((n) => n.trim()).where((n) => n.isNotEmpty).toSet().toList();
-
-    final matchedProfiles = await supabase
-        .from('profiles')
-        .select('id, identity_number')
-        .inFilter('identity_number', cleanNims);
-
-    final matchedList = matchedProfiles as List;
-    final matchedNims = matchedList.map((p) => p['identity_number'] as String).toSet();
-    final unmatched = cleanNims.where((n) => !matchedNims.contains(n)).toList();
-
-    if (matchedList.isNotEmpty) {
-      final rows = matchedList
-          .map((p) => {
-                'event_id': eventId,
-                'user_id': p['id'],
-                'is_dropped': false,
-                'dropped_reason': null,
-              })
-          .toList();
-      await supabase.from('registrations').upsert(rows, onConflict: 'event_id,user_id');
-    }
-
-    return {'matched': matchedList.length, 'unmatched': unmatched};
-  }
-
   /// Ambil daftar peserta terdaftar di suatu event, lengkap dengan status hadir.
   static Future<List<Map<String, dynamic>>> fetchParticipants(String eventId) async {
     final data = await supabase
@@ -263,6 +223,25 @@ class EventService {
         .eq('user_id', userId)
         .eq('is_dropped', false)
         .maybeSingle();
+  }
+
+  /// Daftarkan user ke event beserta jawaban custom form (form_responses).
+  /// Return true jika berhasil, false jika sudah pernah terdaftar.
+  static Future<bool> registerForEvent(
+    String eventId,
+    String userId,
+    Map<String, dynamic> formResponses,
+  ) async {
+    final existing = await fetchMyRegistration(eventId, userId);
+    if (existing != null) return false;
+
+    await supabase.from('registrations').insert({
+      'event_id': eventId,
+      'user_id': userId,
+      'form_responses': formResponses,
+      'is_dropped': false,
+    });
+    return true;
   }
 
   /// Generate kode akses baru untuk event (misal kode lama bocor/disalahgunakan).

@@ -15,14 +15,23 @@ class MainShell extends StatefulWidget {
 
 class _MainShellState extends State<MainShell> {
   int _index = 0;
+  bool _navHidden = false;
   final _homeKey = GlobalKey<HomeScreenState>();
   late final List<Widget> _pages;
+
+  void _setNavHidden(bool hidden) => setState(() => _navHidden = hidden);
 
   @override
   void initState() {
     super.initState();
     _pages = [
-      HomeScreen(key: _homeKey, onOpenJadwal: () => _onTabChanged(2)),
+      HomeScreen(
+        key: _homeKey,
+        onOpenJadwal: () => _onTabChanged(2),
+        onOpenDashboard: () => _onTabChanged(1),
+        onAllEventsOpen: () => _setNavHidden(true),
+        onAllEventsClosed: () => _setNavHidden(false),
+      ),
       const DashboardScreen(),
       const JadwalScreen(),
       const SayaScreen(),
@@ -40,6 +49,7 @@ class _MainShellState extends State<MainShell> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: context.bg,
+      resizeToAvoidBottomInset: false,
       body: Stack(
         children: [
           Positioned.fill(
@@ -53,9 +63,15 @@ class _MainShellState extends State<MainShell> {
             left: 0,
             right: 0,
             bottom: 0,
-            child: FloatingBottomNavBar(
-              currentIndex: _index,
-              onTap: _onTabChanged,
+            child: Visibility(
+              visible: !_navHidden,
+              maintainSize: true,
+              maintainAnimation: true,
+              maintainState: true,
+              child: FloatingBottomNavBar(
+                currentIndex: _index,
+                onTap: _onTabChanged,
+              ),
             ),
           ),
         ],

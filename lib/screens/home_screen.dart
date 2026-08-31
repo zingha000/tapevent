@@ -9,12 +9,21 @@ import 'event_create_screen.dart';
 import 'jadwal_screen.dart';
 import '../widgets/lottie_loading.dart';
 import '../widgets/search_field.dart';
-import '../widgets/notification_popup.dart';
+import 'notification_screen.dart';
 import '../models/static_schedule.dart';
 
 class HomeScreen extends StatefulWidget {
   final VoidCallback? onOpenJadwal;
-  const HomeScreen({super.key, this.onOpenJadwal});
+  final VoidCallback? onOpenDashboard;
+  final VoidCallback? onAllEventsOpen;
+  final VoidCallback? onAllEventsClosed;
+  const HomeScreen({
+    super.key,
+    this.onOpenJadwal,
+    this.onOpenDashboard,
+    this.onAllEventsOpen,
+    this.onAllEventsClosed,
+  });
 
   @override
   HomeScreenState createState() => HomeScreenState();
@@ -80,7 +89,7 @@ class HomeScreenState extends State<HomeScreen> {
           height: _EventCard.heightFor(context),
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.fromLTRB(28, 0, 20, 0),
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
             clipBehavior: Clip.none,
             itemCount: top.length,
             separatorBuilder: (_, _) => const SizedBox(width: 12),
@@ -94,8 +103,9 @@ class HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  void _showAllEventsSheet(BuildContext context) {
-    showModalBottomSheet(
+  void _showAllEventsSheet(BuildContext context) async {
+    widget.onAllEventsOpen?.call();
+    await showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -104,12 +114,14 @@ class HomeScreenState extends State<HomeScreen> {
         filterEvents: _filterEvents,
       ),
     );
+    widget.onAllEventsClosed?.call();
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: context.bg,
+      resizeToAvoidBottomInset: false,
       body: Stack(
         children: [
           Positioned.fill(
@@ -126,11 +138,12 @@ class HomeScreenState extends State<HomeScreen> {
                       searchController: _searchController,
                       onSearchChanged: (v) =>
                           setState(() => _query = v.toLowerCase()),
+                      onOpenDashboard: widget.onOpenDashboard,
                     ),
                   ),
                   SliverToBoxAdapter(
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
                       child: GestureDetector(
                         onTap: () async {
                           final result = await Navigator.push(
@@ -253,15 +266,11 @@ class HomeScreenState extends State<HomeScreen> {
                   SliverToBoxAdapter(child: _buildTerpopulerSection()),
                   const SliverToBoxAdapter(child: SizedBox(height: 20)),
                   SliverToBoxAdapter(
-                    child: _SectionHeader(
-                      title: 'Semua Event',
-                      actionText: 'Lihat Semua',
-                      onAction: () => _showAllEventsSheet(context),
-                    ),
+                    child: _SectionHeader(title: 'Semua Event'),
                   ),
-                  // Semua Event: max 4 cards
+                  // Semua Event: max 4 cards + tombol Lihat Selengkapnya
                   SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(28, 0, 28, 20),
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                     sliver: FutureBuilder<List<Event>>(
                       future: _eventsFuture,
                       builder: (context, snapshot) {
@@ -321,10 +330,47 @@ class HomeScreenState extends State<HomeScreen> {
                         }
                         final displayed = events.take(4).toList();
                         return SliverList.separated(
-                          itemCount: displayed.length,
-                          separatorBuilder: (_, _) => const SizedBox(height: 16),
-                          itemBuilder: (context, index) =>
-                              _EventCard(event: displayed[index]),
+                          itemCount: displayed.length + 1,
+                          separatorBuilder: (_, _) =>
+                              const SizedBox(height: 16),
+                          itemBuilder: (context, index) {
+                            if (index < displayed.length) {
+                              return _EventCard(event: displayed[index]);
+                            }
+                            return GestureDetector(
+                              onTap: () => _showAllEventsSheet(context),
+                              child: Container(
+                                height: 50,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  gradient: AppColors.buttonGradient,
+                                  borderRadius: BorderRadius.circular(
+                                    AppRadius.global,
+                                  ),
+                                ),
+                                child: const Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.center,
+                                  children: [
+                                    Text(
+                                      'Lihat Selengkapnya',
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w700,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                    SizedBox(width: 6),
+                                    Icon(
+                                      Icons.arrow_forward_rounded,
+                                      size: 18,
+                                      color: Colors.white,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          },
                         );
                       },
                     ),
@@ -688,10 +734,10 @@ class _EventCard extends StatelessWidget {
                       ),
                       Container(
                         height: 38,
-                        padding: const EdgeInsets.symmetric(horizontal: 18),
+                        padding: const EdgeInsets.symmetric(horizontal: 28),
                         decoration: BoxDecoration(
                           color: AppColors.primary,
-                          borderRadius: BorderRadius.circular(AppRadius.inner),
+                          borderRadius: BorderRadius.circular(999),
                         ),
                         alignment: Alignment.center,
                         child: const Text(
@@ -730,48 +776,23 @@ class _EventCard extends StatelessWidget {
 
 class _SectionHeader extends StatelessWidget {
   final String title;
-  final String? actionText;
-  final VoidCallback? onAction;
 
-  const _SectionHeader({required this.title, this.actionText, this.onAction});
+  const _SectionHeader({required this.title});
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(28, 0, 28, 10),
+      padding: const EdgeInsets.fromLTRB(20, 0, 28, 10),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(
             title,
             style: TextStyle(
               fontSize: 18,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w900,
               color: context.textPrimary,
             ),
           ),
-          if (actionText != null)
-            GestureDetector(
-              onTap: onAction,
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  border: Border.all(color: context.border, width: 1),
-                  borderRadius: BorderRadius.circular(AppRadius.global),
-                ),
-                child: Text(
-                  actionText!,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.accentBlue,
-                  ),
-                ),
-              ),
-            ),
         ],
       ),
     );
@@ -792,7 +813,7 @@ class _AllEventsSheet extends StatelessWidget {
     return DraggableScrollableSheet(
       initialChildSize: 0.85,
       minChildSize: 0.5,
-      maxChildSize: 0.95,
+      maxChildSize: 1.0,
       builder: (context, scrollController) {
         return Container(
           decoration: BoxDecoration(
@@ -815,7 +836,7 @@ class _AllEventsSheet extends StatelessWidget {
               ),
               // Title
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+                padding: const EdgeInsets.fromLTRB(16, 16, 20, 12),
                 child: Row(
                   children: [
                     Text(
@@ -943,7 +964,7 @@ class _SevenDayPreviewState extends State<_SevenDayPreview> {
     final selectedDate = _days[_selectedIndex];
     final selectedEvents = _eventsOn(selectedDate);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -951,7 +972,7 @@ class _SevenDayPreviewState extends State<_SevenDayPreview> {
             '7 Hari ke Depan',
             style: TextStyle(
               fontSize: 18,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w900,
               color: context.textPrimary,
             ),
           ),
@@ -1162,7 +1183,7 @@ class _CategoryFilter extends StatelessWidget {
       height: 44,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
         itemCount: _categories.length,
         separatorBuilder: (_, _) => const SizedBox(width: 8),
         itemBuilder: (context, i) {
@@ -1220,16 +1241,18 @@ class _HomeHeaderDelegate extends SliverPersistentHeaderDelegate {
   _HomeHeaderDelegate({
     required this.searchController,
     required this.onSearchChanged,
+    this.onOpenDashboard,
   });
 
   final TextEditingController searchController;
   final ValueChanged<String> onSearchChanged;
+  final VoidCallback? onOpenDashboard;
 
   @override
   double get minExtent => 116;
 
   @override
-  double get maxExtent => 208;
+  double get maxExtent => 192;
 
   @override
   Widget build(
@@ -1274,6 +1297,7 @@ class _HomeHeaderDelegate extends SliverPersistentHeaderDelegate {
             child: _HeaderContent(
               searchController: searchController,
               onSearchChanged: onSearchChanged,
+              onOpenDashboard: onOpenDashboard,
             ),
           ),
         ],
@@ -1290,16 +1314,18 @@ class _HomeHeaderDelegate extends SliverPersistentHeaderDelegate {
 class _HeaderContent extends StatelessWidget {
   final TextEditingController searchController;
   final ValueChanged<String> onSearchChanged;
+  final VoidCallback? onOpenDashboard;
 
   const _HeaderContent({
     required this.searchController,
     required this.onSearchChanged,
+    this.onOpenDashboard,
   });
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1319,15 +1345,24 @@ class _HeaderContent extends StatelessWidget {
                 ),
               ),
               GestureDetector(
-                onTap: () => showNotificationPopup(context),
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => NotificationScreen(
+                      onOpenDashboard: onOpenDashboard,
+                    ),
+                  ),
+                ),
                 child: Container(
-                  padding: const EdgeInsets.all(10),
+                  width: 46,
+                  height: 46,
                   decoration: BoxDecoration(
                     color: Colors.white.withValues(alpha: 0.8),
-                    borderRadius: BorderRadius.circular(AppRadius.global),
+                    shape: BoxShape.circle,
                     border: Border.all(color: AppColors.border, width: 1),
                   ),
                   child: Stack(
+                    alignment: Alignment.center,
                     clipBehavior: Clip.none,
                     children: [
                       const Icon(
@@ -1357,16 +1392,18 @@ class _HeaderContent extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 2),
-          Text(
-            'Temukan dan ikuti event kampusmu',
-            style: TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w600,
-              color: const Color(0xFF1D1D1D),
+          Transform.translate(
+            offset: const Offset(0, -12),
+            child: Text(
+              'Temukan dan ikuti event kampusmu',
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+                color: const Color(0xFF1D1D1D),
+              ),
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
           SearchField(
             controller: searchController,
             onChanged: onSearchChanged,

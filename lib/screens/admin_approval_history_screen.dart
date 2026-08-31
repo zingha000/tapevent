@@ -58,10 +58,12 @@ class _AdminApprovalHistoryScreenState
             title.contains(query) || organizer.contains(query);
 
         if (_selectedFilter == 'semua') return matchesSearch;
-        if (_selectedFilter == 'disetujui')
+        if (_selectedFilter == 'disetujui') {
           return matchesSearch && item['status'] == 'active';
-        if (_selectedFilter == 'ditolak')
+        }
+        if (_selectedFilter == 'ditolak') {
           return matchesSearch && item['status'] != 'active';
+        }
         return matchesSearch;
       }).toList();
     });
@@ -91,7 +93,7 @@ class _AdminApprovalHistoryScreenState
             children: [
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+                padding: const EdgeInsets.fromLTRB(16, 16, 20, 16),
                 decoration: const BoxDecoration(
                   gradient: LinearGradient(
                     begin: Alignment.topLeft,
@@ -233,7 +235,7 @@ class _AdminApprovalHistoryScreenState
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+                padding: const EdgeInsets.fromLTRB(16, 16, 20, 0),
                 child: Row(
                   children: [
                     _buildFilterChip('semua', 'Semua'),
@@ -274,7 +276,7 @@ class _AdminApprovalHistoryScreenState
                         ),
                       )
                     : ListView.separated(
-                        padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+                        padding: const EdgeInsets.fromLTRB(16, 16, 20, 20),
                         itemCount: _filteredHistory.length,
                         separatorBuilder: (_, _) =>
                             Divider(height: 1, color: context.border),

@@ -45,9 +45,14 @@ class _PrimaryButtonState extends State<PrimaryButton>
           width: double.infinity,
           height: 54,
           decoration: BoxDecoration(
-            color: active
-                ? AppColors.primary
-                : AppColors.primary.withValues(alpha: 0.5),
+            gradient: active
+                ? AppColors.buttonGradientRed
+                : const LinearGradient(
+                    colors: [
+                      Color(0x80FF2D4D),
+                      Color(0x80B80028),
+                    ],
+                  ),
             borderRadius: BorderRadius.circular(16),
           ),
           alignment: Alignment.center,

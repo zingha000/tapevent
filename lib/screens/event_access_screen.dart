@@ -136,7 +136,7 @@ class _CreatorCodeDialogState extends State<_CreatorCodeDialog> {
         color: Colors.transparent,
         child: Container(
           margin: const EdgeInsets.symmetric(horizontal: 32),
-          padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
+          padding: const EdgeInsets.fromLTRB(20, 28, 24, 24),
           decoration: BoxDecoration(
             color: context.surface,
             borderRadius: BorderRadius.circular(AppRadius.global),
@@ -312,6 +312,10 @@ class _EnterCodeDialogState extends State<_EnterCodeDialog> {
       setState(() => _errorText = 'Kode akses wajib diisi');
       return;
     }
+    if (input.length != 6 || !RegExp(r'^[A-Z0-9]{6}$').hasMatch(input.toUpperCase())) {
+      setState(() => _errorText = 'Kode akses harus 6 karakter (huruf dan angka)');
+      return;
+    }
 
     String storedCode = widget.event.accessCode;
     try {
@@ -350,7 +354,7 @@ class _EnterCodeDialogState extends State<_EnterCodeDialog> {
         color: Colors.transparent,
         child: Container(
           margin: const EdgeInsets.symmetric(horizontal: 32),
-          padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
+          padding: const EdgeInsets.fromLTRB(20, 28, 24, 24),
           decoration: BoxDecoration(
             color: context.surface,
             borderRadius: BorderRadius.circular(AppRadius.global),
@@ -387,10 +391,12 @@ class _EnterCodeDialogState extends State<_EnterCodeDialog> {
                 autofocus: true,
                 textAlign: TextAlign.center,
                 textCapitalization: TextCapitalization.characters,
+                maxLength: 6,
                 inputFormatters: [_UpperCaseTextFormatter()],
                 style: const TextStyle(fontSize: 18, letterSpacing: 3, fontWeight: FontWeight.w700),
                 decoration: InputDecoration(
                   hintText: 'Kode',
+                  counterText: '',
                   errorText: _errorText,
                   filled: true,
                   fillColor: context.bg,
@@ -465,6 +471,11 @@ class _EnterCodeDialogState extends State<_EnterCodeDialog> {
 class _UpperCaseTextFormatter extends TextInputFormatter {
   @override
   TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
-    return newValue.copyWith(text: newValue.text.toUpperCase());
+    final filtered = newValue.text.toUpperCase().replaceAll(RegExp(r'[^A-Z0-9]'), '');
+    if (filtered.length > 6) {
+      return oldValue.copyWith(text: oldValue.text.toUpperCase());
+    }
+    if (filtered == oldValue.text.toUpperCase()) return newValue;
+    return newValue.copyWith(text: filtered);
   }
 }

@@ -21,7 +21,6 @@ class _EventCreateScreenState extends State<EventCreateScreen> {
   final _locationController = TextEditingController();
   final _organizerController = TextEditingController();
   final _contactController = TextEditingController();
-  final _formUrlController = TextEditingController();
 
   String? _category;
   DateTime? _startDate;
@@ -51,7 +50,6 @@ class _EventCreateScreenState extends State<EventCreateScreen> {
     _locationController.dispose();
     _organizerController.dispose();
     _contactController.dispose();
-    _formUrlController.dispose();
     _maxParticipantsController.dispose();
     super.dispose();
   }
@@ -223,9 +221,6 @@ class _EventCreateScreenState extends State<EventCreateScreen> {
         contactPerson: _contactController.text.trim().isEmpty
             ? null
             : _contactController.text.trim(),
-        registrationFormUrl: _formUrlController.text.trim().isEmpty
-            ? null
-            : _formUrlController.text.trim(),
         proofDocumentUrl: proofUrl,
         createdBy: userId,
       );
@@ -470,28 +465,6 @@ class _EventCreateScreenState extends State<EventCreateScreen> {
             TextFormField(
               controller: _contactController,
               decoration: _decoration('Nomor yang bisa dihubungi peserta'),
-            ),
-            const SizedBox(height: 16),
-
-            _Label('Link Formulir Pendaftaran (Google Form)'),
-            TextFormField(
-              controller: _formUrlController,
-              keyboardType: TextInputType.url,
-              decoration: _decoration('https://forms.gle/...'),
-              validator: (v) {
-                if (v == null || v.trim().isEmpty) return null;
-                return EventService.isGoogleFormUrl(v)
-                    ? null
-                    : 'Link harus berupa Google Form (forms.gle / docs.google.com/forms)';
-              },
-            ),
-            const SizedBox(height: 6),
-            Text(
-              'Hanya link Google Form yang diizinkan (contoh: https://forms.gle/... atau https://docs.google.com/forms/...)',
-              style: TextStyle(
-                fontSize: 11,
-                color: context.textSecondary,
-              ),
             ),
             const SizedBox(height: 16),
 

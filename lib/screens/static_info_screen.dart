@@ -48,7 +48,7 @@ class StaticInfoScreen extends StatelessWidget {
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -75,7 +75,7 @@ class StaticInfoScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 16),
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: Container(height: 1, color: context.border),
                 ),
                 const SizedBox(height: 20),
@@ -104,7 +104,7 @@ class StaticInfoScreen extends StatelessWidget {
                           ),
                           child: Container(
                             width: double.infinity,
-                            margin: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+                            margin: const EdgeInsets.fromLTRB(16, 0, 20, 24),
                             padding: const EdgeInsets.all(16),
                             clipBehavior: Clip.antiAlias,
                             decoration: context.cardDecoration,

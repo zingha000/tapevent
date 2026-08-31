@@ -48,6 +48,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: context.bg,
+      resizeToAvoidBottomInset: false,
       body: Stack(
         children: [
           // ===== Background saya =====
@@ -79,7 +80,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
                   child: Text(
                     'Keamanan',
                     style: TextStyle(
@@ -91,7 +92,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                 ),
                 const SizedBox(height: 16),
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: Container(height: 1, color: context.border),
                 ),
                 const SizedBox(height: 8),
@@ -99,7 +100,12 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                   child: Form(
                     key: _formKey,
                     child: ListView(
-                      padding: const EdgeInsets.all(20),
+                      padding: EdgeInsets.fromLTRB(
+                        20,
+                        20,
+                        20,
+                        MediaQuery.viewInsetsOf(context).bottom + 20,
+                      ),
                       children: [
                         Text(
                           'Password Baru',
@@ -152,8 +158,9 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                             ),
                           ),
                           validator: (v) {
-                            if (v == null || v.length < 6)
+                            if (v == null || v.length < 6) {
                               return 'Password minimal 6 karakter';
+                            }
                             return null;
                           },
                         ),
@@ -200,8 +207,9 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                             ),
                           ),
                           validator: (v) {
-                            if (v != _passwordController.text)
+                            if (v != _passwordController.text) {
                               return 'Password tidak cocok';
+                            }
                             return null;
                           },
                         ),

@@ -162,9 +162,9 @@ class _RegisterScreenState extends State<RegisterScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: context.bg,
+      resizeToAvoidBottomInset: false,
       body: Stack(
         children: [
-          // ===== Background register =====
           Positioned.fill(
             child: Image.asset(
               'assets/images/bg_register.png',
@@ -173,21 +173,33 @@ class _RegisterScreenState extends State<RegisterScreen>
           ),
           SafeArea(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 24,
-                vertical: 48,
+              padding: EdgeInsets.fromLTRB(
+                24,
+                48,
+                24,
+                MediaQuery.viewInsetsOf(context).bottom + 48,
               ),
               child: Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 420),
-                  child: Form(
-                    key: _formKey,
-                    onChanged: () => setState(() {}),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        const HeaderSection(),
-                        const SizedBox(height: 32),
+                  child: Container(
+                    padding: const EdgeInsets.all(24),
+                    decoration: BoxDecoration(
+                      color: context.surface,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: context.border, width: 1),
+                    ),
+                    child: Form(
+                      key: _formKey,
+                      onChanged: () => setState(() {}),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const HeaderSection(
+                            title: 'Buat Akun',
+                            subtitle: 'Daftar untuk mulai menggunakan TapEvent',
+                          ),
+                          const SizedBox(height: 28),
                         AppTextField(
                           controller: _nameController,
                           label: 'Nama Lengkap',
@@ -329,6 +341,7 @@ class _RegisterScreenState extends State<RegisterScreen>
                         const SizedBox(height: 20),
                         FooterLogin(onPressed: () => Navigator.pop(context)),
                       ],
+                    ),
                     ),
                   ),
                 ),

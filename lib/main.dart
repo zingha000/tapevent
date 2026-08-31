@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'screens/splash_screen.dart';
@@ -8,6 +9,15 @@ final themeNotifier = ValueNotifier<ThemeMode>(ThemeMode.light);
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+  SystemChrome.setSystemUIOverlayStyle(
+    const SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      systemNavigationBarColor: Colors.transparent,
+      systemNavigationBarDividerColor: Colors.transparent,
+      systemNavigationBarContrastEnforced: false,
+    ),
+  );
 
   final prefs = await SharedPreferences.getInstance();
   final isDark = prefs.getBool('darkMode') ?? false;
@@ -40,6 +50,11 @@ class TapEventApp extends StatelessWidget {
             seedColor: AppColors.primary,
             brightness: Brightness.light,
           ),
+          dividerTheme: const DividerThemeData(
+            color: AppColors.border,
+            space: 1,
+            thickness: 1,
+          ),
         ),
         darkTheme: ThemeData(
           brightness: Brightness.dark,
@@ -47,6 +62,11 @@ class TapEventApp extends StatelessWidget {
           colorScheme: ColorScheme.fromSeed(
             seedColor: AppColors.primary,
             brightness: Brightness.dark,
+          ),
+          dividerTheme: const DividerThemeData(
+            color: AppColors.darkBorder,
+            space: 1,
+            thickness: 1,
           ),
         ),
         themeMode: mode,

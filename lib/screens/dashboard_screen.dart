@@ -50,6 +50,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: context.bg,
+      resizeToAvoidBottomInset: false,
       body: Stack(
         children: [
           Positioned.fill(
@@ -59,6 +60,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ),
           ),
           SafeArea(
+            top: false,
             child: RefreshIndicator(
               onRefresh: _refresh,
               child: CustomScrollView(
@@ -67,6 +69,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     child: ScreenHeader(
                       title: 'Dashboard',
                       subtitle: 'Event yang kamu buat atau kelola',
+                      extendToTop: true,
                       child: SearchField(
                         controller: _searchController,
                         onChanged: (v) =>
@@ -75,7 +78,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     ),
                   ),
                   SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 110),
+                    padding: const EdgeInsets.fromLTRB(16, 16, 20, 110),
                     sliver: FutureBuilder<List<Event>>(
                       future: _eventsFuture,
                       builder: (context, snapshot) {
@@ -366,10 +369,17 @@ class _DashboardEventCard extends StatelessWidget {
                       SizedBox(
                         width: double.infinity,
                         height: 30,
-                        child: ElevatedButton(
+                        child: Container(
+                          decoration: BoxDecoration(
+                            gradient: AppColors.buttonGradientRed,
+                            borderRadius: BorderRadius.circular(
+                              AppRadius.inner,
+                            ),
+                          ),
+                          child: ElevatedButton(
                           onPressed: () => _openManage(context),
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: AppColors.primary,
+                              backgroundColor: Colors.transparent,
                               elevation: 0,
                               padding: EdgeInsets.zero,
                               shape: RoundedRectangleBorder(
@@ -386,6 +396,7 @@ class _DashboardEventCard extends StatelessWidget {
                               fontSize: 12,
                             ),
                           ),
+                        ),
                         ),
                       ),
                   ],

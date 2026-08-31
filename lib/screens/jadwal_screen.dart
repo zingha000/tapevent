@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../widgets/screen_header.dart';
 import '../models/static_schedule.dart';
+import '../models/event.dart';
+import '../services/event_service.dart';
+import 'event_detail_screen.dart';
 
 class JadwalScreen extends StatefulWidget {
   final bool showBackButton;
@@ -55,6 +58,7 @@ class _JadwalScreenState extends State<JadwalScreen> {
             ),
           ),
           SafeArea(
+            top: false,
             child: ListView(
               padding: EdgeInsets.zero,
               children: [
@@ -62,10 +66,11 @@ class _JadwalScreenState extends State<JadwalScreen> {
                   title: 'Jadwal',
                   subtitle: 'Preview jadwal event yang kamu ikuti',
                   showBackButton: widget.showBackButton,
+                  extendToTop: true,
                 ),
                 const SizedBox(height: 20),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
                   child: _CalendarCard(
                     displayedMonth: _displayedMonth,
                     selectedDate: _selectedDate,
@@ -76,7 +81,7 @@ class _JadwalScreenState extends State<JadwalScreen> {
                 ),
                 const SizedBox(height: 20),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+                  padding: const EdgeInsets.fromLTRB(16, 0, 20, 10),
                   child: Text(
                     'Jadwal Tanggal Terpilih',
                     style: TextStyle(
@@ -87,7 +92,7 @@ class _JadwalScreenState extends State<JadwalScreen> {
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+                  padding: const EdgeInsets.fromLTRB(16, 0, 20, 24),
                   child: _SelectedDateEvents(
                     events: _eventsOn(_selectedDate),
                     date: _selectedDate,
@@ -189,6 +194,50 @@ class _EventInfoCard extends StatelessWidget {
   final StaticScheduleEvent event;
   const _EventInfoCard({required this.event});
 
+  Future<void> _openDetail(BuildContext context) async {
+    Event? target;
+    try {
+      final events = await EventService.fetchActiveEvents();
+      for (final e in events) {
+        final t = e.title.toLowerCase();
+        if (t.contains('flutter') || t.contains('supabase')) {
+          target = e;
+          break;
+        }
+      }
+    } catch (_) {
+      target = null;
+    }
+
+    // Fallback bila event flutter & supabase belum ditemukan aktif.
+    target ??= Event(
+      id: 'dummy-flutter-supabase',
+      title: 'Workshop Pemrograman Flutter & Supabase',
+      tagline: 'Membangun aplikasi dengan Flutter dan backend Supabase.',
+      description:
+          'Workshop praktis pemrograman mobile menggunakan Flutter dan '
+          'backend Supabase. Peserta belajar membuat aplikasi end-to-end, '
+          'mulai dari UI, autentikasi, hingga database realtime.',
+      category: 'Workshop',
+      startDate: event.date,
+      endDate: event.date.add(const Duration(hours: 5)),
+      location: 'Lab Komputer',
+      organizerName: event.organizer,
+      contactPerson: '0812-3456-7890',
+      accessCode: 'FLUTTER1',
+      status: 'active',
+      participantCount: 90,
+      maxParticipants: 150,
+      createdBy: 'dummy',
+    );
+
+    if (!context.mounted) return;
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => EventDetailScreen(event: target!)),
+    );
+  }
+
   Color get _categoryColor {
     switch (event.category.toLowerCase()) {
       case 'workshop':
@@ -208,84 +257,87 @@ class _EventInfoCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(14),
-      decoration: context.cardDecoration,
-      child: Row(
-        children: [
-          Container(
-            width: 46,
-            height: 46,
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [AppColors.accentPink, AppColors.accentBlue],
-              ),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: const Icon(
-              Icons.event_rounded,
-              color: Colors.white,
-              size: 22,
-            ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  event.title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: context.textPrimary,
-                    height: 1.3,
-                  ),
+    return GestureDetector(
+      onTap: () => _openDetail(context),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(14),
+        decoration: context.cardDecoration,
+        child: Row(
+          children: [
+            Container(
+              width: 46,
+              height: 46,
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [AppColors.accentPink, AppColors.accentBlue],
                 ),
-                const SizedBox(height: 6),
-                Row(
-                  children: [
-                    Container(
-                      width: 6,
-                      height: 6,
-                      decoration: BoxDecoration(
-                        color: _categoryColor,
-                        shape: BoxShape.circle,
-                      ),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Icon(
+                Icons.event_rounded,
+                color: Colors.white,
+                size: 22,
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    event.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: context.textPrimary,
+                      height: 1.3,
                     ),
-                    const SizedBox(width: 5),
-                    Text(
-                      event.category.toUpperCase(),
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
-                        color: _categoryColor,
-                        letterSpacing: 0.4,
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        event.organizer,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: context.textSecondary,
+                  ),
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      Container(
+                        width: 6,
+                        height: 6,
+                        decoration: BoxDecoration(
+                          color: _categoryColor,
+                          shape: BoxShape.circle,
                         ),
                       ),
-                    ),
-                  ],
-                ),
-              ],
+                      const SizedBox(width: 5),
+                      Text(
+                        event.category.toUpperCase(),
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          color: _categoryColor,
+                          letterSpacing: 0.4,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          event.organizer,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: context.textSecondary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -479,12 +531,15 @@ class _CalendarCard extends StatelessWidget {
                 ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 4),
           GridView.count(
             crossAxisCount: 7,
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
-            mainAxisSpacing: 6,
+            mainAxisSpacing: 4,
+            // Tinggi baris dibuat tetap supaya konten sel (38 + 3 + 5 px)
+            // tidak meluber/overflow di layar portrait yang sempit.
+            mainAxisExtent: 48,
             children: cells,
           ),
         ],

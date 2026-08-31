@@ -5,8 +5,6 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:qr_flutter/qr_flutter.dart';
-import 'package:file_picker/file_picker.dart';
-import 'package:csv/csv.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -14,9 +12,11 @@ import 'package:share_plus/share_plus.dart';
 import '../web/pdf_web_stub.dart'
     if (dart.library.js_interop) '../web/pdf_web.dart';
 import '../models/event.dart';
+import '../models/form_field_schema.dart';
 import '../theme/app_colors.dart';
 import '../main.dart' show supabase;
 import 'event_edit_screen.dart';
+import 'form_builder_screen.dart';
 import '../services/event_service.dart';
 import '../widgets/lottie_loading.dart';
 
@@ -35,7 +35,6 @@ class _EventManageScreenState extends State<EventManageScreen> {
   late Future<List<Map<String, dynamic>>> _organizersFuture;
   bool _savingDoc = false;
   bool _savingCert = false;
-  bool _uploadingCsv = false;
   bool _downloadingPdf = false;
   late Future<List<Map<String, dynamic>>> _participantsFuture;
 
@@ -111,6 +110,23 @@ class _EventManageScreenState extends State<EventManageScreen> {
     );
     if (result != null && result is Event) {
       setState(() => _event = result);
+    }
+  }
+
+  /// Buka halaman khusus penyusun formulir pendaftaran (menggantikan Google Form).
+  Future<void> _openFormBuilder() async {
+    final result = await Navigator.push<FormSchemaDocument>(
+      context,
+      MaterialPageRoute(builder: (_) => FormBuilderScreen(event: _event)),
+    );
+    if (result != null && mounted) {
+      setState(() {
+        _event = _event.copyWith(
+          formSchema: result.fields,
+          formTitle: result.title,
+          formDescription: result.description,
+        );
+      });
     }
   }
 
@@ -445,7 +461,7 @@ class _EventManageScreenState extends State<EventManageScreen> {
                   color: Colors.transparent,
                   child: Container(
                     margin: const EdgeInsets.symmetric(horizontal: 32),
-                    padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
+                    padding: const EdgeInsets.fromLTRB(20, 28, 24, 24),
                     decoration: BoxDecoration(
                       color: context.surface,
                       borderRadius: BorderRadius.circular(28),
@@ -483,6 +499,34 @@ class _EventManageScreenState extends State<EventManageScreen> {
                                 child: Text(
                                   'Kode akses hanya perlu diketahui oleh penyelenggara. Jika ada orang luar yang mengetahuinya, segera buat kode baru.',
                                   style: TextStyle(fontSize: 12, color: AppColors.accentBlue, height: 1.4),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                          decoration: BoxDecoration(
+                            color: context.surface,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: context.border, width: 1),
+                          ),
+                          child: Column(
+                            children: [
+                              Text(
+                                'Kode Akses Saat Ini',
+                                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: context.textSecondary),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                _event.accessCode.toUpperCase(),
+                                style: const TextStyle(
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 4,
+                                  color: AppColors.accentBlue,
                                 ),
                               ),
                             ],
@@ -539,20 +583,133 @@ class _EventManageScreenState extends State<EventManageScreen> {
   }
 
   Future<void> _confirmRegenerateAccessCode() async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showGeneralDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text('Buat Kode Akses Baru?'),
-        content: const Text('Kode lama tidak akan berlaku lagi. Semua orang (termasuk kamu) perlu kode baru ini untuk masuk lagi.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Batal')),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Buat Baru', style: TextStyle(color: AppColors.accentBlue)),
+      barrierDismissible: true,
+      barrierLabel: 'Buat Kode Akses Baru',
+      barrierColor: Colors.black.withValues(alpha: 0.3),
+      transitionDuration: const Duration(milliseconds: 250),
+      pageBuilder: (context, anim1, anim2) => const SizedBox.shrink(),
+      transitionBuilder: (context, anim, secondaryAnim, child) {
+        return BackdropFilter(
+          filter: ImageFilter.blur(
+            sigmaX: 12 * anim.value,
+            sigmaY: 12 * anim.value,
           ),
-        ],
-      ),
+          child: FadeTransition(
+            opacity: anim,
+            child: ScaleTransition(
+              scale: Tween<double>(begin: 0.92, end: 1.0).animate(
+                CurvedAnimation(parent: anim, curve: Curves.easeOutCubic),
+              ),
+              child: Center(
+                child: Material(
+                  color: Colors.transparent,
+                  child: Container(
+                    margin: const EdgeInsets.symmetric(horizontal: 32),
+                    padding: const EdgeInsets.all(24),
+                    decoration: BoxDecoration(
+                      color: context.surface,
+                      borderRadius: BorderRadius.circular(28),
+                      border: Border.all(color: context.border, width: 1),
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 56,
+                          height: 56,
+                          decoration: BoxDecoration(
+                            color: Colors.orange.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(18),
+                          ),
+                          child: const Icon(
+                            Icons.key_rounded,
+                            color: Colors.orange,
+                            size: 28,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          'Buat Kode Akses Baru?',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                            color: context.textPrimary,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Kode lama tidak akan berlaku lagi. Semua orang (termasuk kamu) perlu kode baru ini untuk masuk lagi.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 14,
+                            height: 1.4,
+                            color: context.textSecondary,
+                          ),
+                        ),
+                        const SizedBox(height: 18),
+                        SizedBox(
+                          width: double.infinity,
+                          height: 46,
+                          child: Container(
+                            decoration: BoxDecoration(
+                              gradient: AppColors.buttonGradient,
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: ElevatedButton(
+                              onPressed: () =>
+                                  Navigator.of(context).pop(true),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: Colors.transparent,
+                                disabledBackgroundColor: Colors.transparent,
+                                elevation: 0,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                              ),
+                              child: const Text(
+                                'Buat Baru',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        SizedBox(
+                          width: double.infinity,
+                          height: 46,
+                          child: OutlinedButton(
+                            onPressed: () =>
+                                Navigator.of(context).pop(false),
+                            style: OutlinedButton.styleFrom(
+                              side: const BorderSide(color: Colors.black12),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                            ),
+                            child: Text(
+                              'Batal',
+                              style: TextStyle(
+                                color: context.textSecondary,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
     );
     if (confirmed == true && mounted) {
       final newCode = await EventService.regenerateAccessCode(_event.id);
@@ -585,7 +742,7 @@ class _EventManageScreenState extends State<EventManageScreen> {
                   color: Colors.transparent,
                   child: Container(
                     margin: const EdgeInsets.symmetric(horizontal: 32),
-                    padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
+                    padding: const EdgeInsets.fromLTRB(20, 28, 24, 24),
                     decoration: BoxDecoration(
                       color: context.surface,
                       borderRadius: BorderRadius.circular(28),
@@ -825,70 +982,6 @@ class _EventManageScreenState extends State<EventManageScreen> {
         );
       },
     );
-  }
-
-  Future<void> _uploadCsv() async {
-    final result = await FilePicker.pickFiles(
-      type: FileType.custom,
-      allowedExtensions: ['csv'],
-      withData: true,
-    );
-    if (result == null || result.files.single.bytes == null) return;
-
-    setState(() => _uploadingCsv = true);
-    try {
-      var content = String.fromCharCodes(result.files.single.bytes!);
-      if (content.isNotEmpty && content.codeUnitAt(0) == 0xFEFF) {
-        content = content.substring(1);
-      }
-      final codec = Csv(dynamicTyping: false, autoDetect: true);
-      final rows = codec.decode(content);
-
-      final nims = rows
-          .skip(1)
-          .map((row) => row[0].toString().trim())
-          .where((n) => n.isNotEmpty)
-          .toList();
-
-      if (nims.isEmpty) {
-        if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Tidak ada NIM ditemukan di CSV. Pastikan baris pertama header dan kolom pertama berisi NIM.',
-            ),
-          ),
-        );
-        return;
-      }
-
-      final res = await EventService.uploadParticipants(_event.id, nims);
-
-      if (!mounted) return;
-      setState(() {
-        _participantsFuture = EventService.fetchParticipants(_event.id);
-      });
-
-      final matched = res['matched'] as int;
-      final unmatched = res['unmatched'] as List;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          duration: const Duration(seconds: 4),
-          content: Text(
-            unmatched.isEmpty
-                ? '$matched peserta berhasil ditambahkan'
-                : '$matched ditambahkan, ${unmatched.length} NIM tidak ditemukan: ${unmatched.join(', ')}',
-          ),
-        ),
-      );
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Gagal memproses CSV: $e')));
-    } finally {
-      if (mounted) setState(() => _uploadingCsv = false);
-    }
   }
 
   Future<void> _downloadPdf() async {
@@ -1193,37 +1286,150 @@ class _EventManageScreenState extends State<EventManageScreen> {
     final profile = participant['profiles'] as Map<String, dynamic>?;
     final reason = participant['cancellation_reason'] ?? '-';
 
-    final response = await showDialog<String>(
+    final response = await showGeneralDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        title: Text('Pengajuan Batal — ${profile?['full_name'] ?? ''}'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Alasan dari peserta:',
-              style: TextStyle(fontSize: 12, color: context.textSecondary),
-            ),
-            const SizedBox(height: 6),
-            Text(reason, style: const TextStyle(fontSize: 14)),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop('reject'),
-            child: Text(
-              'Tolak',
-              style: TextStyle(color: context.textSecondary),
+      barrierDismissible: true,
+      barrierLabel: 'Tanggapi Pengajuan Batal',
+      barrierColor: Colors.black.withValues(alpha: 0.3),
+      transitionDuration: const Duration(milliseconds: 250),
+      pageBuilder: (context, anim1, anim2) => const SizedBox.shrink(),
+      transitionBuilder: (context, anim, secondaryAnim, child) {
+        return BackdropFilter(
+          filter: ImageFilter.blur(
+            sigmaX: 12 * anim.value,
+            sigmaY: 12 * anim.value,
+          ),
+          child: FadeTransition(
+            opacity: anim,
+            child: ScaleTransition(
+              scale: Tween<double>(begin: 0.92, end: 1.0).animate(
+                CurvedAnimation(parent: anim, curve: Curves.easeOutCubic),
+              ),
+              child: Center(
+                child: Material(
+                  color: Colors.transparent,
+                  child: Container(
+                    margin: const EdgeInsets.symmetric(horizontal: 32),
+                    padding: const EdgeInsets.all(24),
+                    decoration: BoxDecoration(
+                      color: context.surface,
+                      borderRadius: BorderRadius.circular(28),
+                      border: Border.all(color: context.border, width: 1),
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Pengajuan Batal',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                            color: context.textPrimary,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          profile?['full_name'] ?? 'Peserta',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: context.textSecondary,
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: context.secondaryBg,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: context.border, width: 1),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Alasan peserta:',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: context.textSecondary,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                reason,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  height: 1.5,
+                                  color: context.textPrimary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: SizedBox(
+                                height: 46,
+                                child: OutlinedButton(
+                                  onPressed: () =>
+                                      Navigator.of(context).pop('reject'),
+                                  style: OutlinedButton.styleFrom(
+                                    side: const BorderSide(
+                                      color: Colors.black12,
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(14),
+                                    ),
+                                  ),
+                                  child: Text(
+                                    'Tolak',
+                                    style: TextStyle(
+                                      color: context.textSecondary,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: SizedBox(
+                                height: 46,
+                                child: ElevatedButton(
+                                  onPressed: () =>
+                                      Navigator.of(context).pop('approve'),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: AppColors.error,
+                                    elevation: 0,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(14),
+                                    ),
+                                  ),
+                                  child: const Text(
+                                    'Setujui',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
             ),
           ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop('approve'),
-            child: const Text('Terima', style: TextStyle(color: Colors.red)),
-          ),
-        ],
-      ),
+        );
+      },
     );
 
     if (response == 'approve') {
@@ -1262,53 +1468,31 @@ class _EventManageScreenState extends State<EventManageScreen> {
         backgroundColor:
             context.isDark ? context.bg : AppColors.pageBackground,
         body: ListView(
-          padding: const EdgeInsets.only(bottom: 32),
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.paddingOf(context).bottom + 40,
+          ),
           children: [
-            Stack(
+            Column(
               children: [
-                Column(
-                  children: [
-                    Container(
-                      width: double.infinity,
-                      decoration: const BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [Color(0xFFE94057), Color(0xFF2848D6)],
-                        ),
-                        borderRadius: BorderRadius.vertical(
-                          bottom: Radius.circular(28),
-                        ),
-                      ),
-                      padding: EdgeInsets.fromLTRB(
-                        20,
-                        MediaQuery.paddingOf(context).top + 18,
-                        20,
-                        36,
-                      ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 6,
+                Container(
+                  width: double.infinity,
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [Color(0xFFE94057), Color(0xFF2848D6)],
                     ),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.22),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: const Text(
-                      'Event Management',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                      ),
+                    borderRadius: BorderRadius.vertical(
+                      bottom: Radius.circular(28),
                     ),
                   ),
-                  const SizedBox(height: 12),
-                  const Text(
+                  padding: EdgeInsets.fromLTRB(
+                    20,
+                    MediaQuery.paddingOf(context).top + 16,
+                    20,
+                    22,
+                  ),
+                  child: const Text(
                     'Kelola Event',
                     style: TextStyle(
                       color: Colors.white,
@@ -1316,205 +1500,83 @@ class _EventManageScreenState extends State<EventManageScreen> {
                       fontWeight: FontWeight.w800,
                     ),
                   ),
-                ],
-                    ),
-                    ),
-                    const SizedBox(height: 154),
-                  ],
                 ),
-                Positioned(
-              left: 16,
-              right: 16,
-              bottom: 0,
-              child: Container(
-                height: 190,
-                clipBehavior: Clip.antiAlias,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: context.border, width: 1),
-                ),
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    if (_event.bannerUrl != null)
-                      Image.network(_event.bannerUrl!, fit: BoxFit.cover)
-                    else
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const SizedBox(height: 20),
                       Container(
-                        color: AppColors.sand,
-                        child: const Center(
-                          child: Icon(
-                            Icons.image_outlined,
-                            size: 36,
-                            color: Colors.white70,
-                          ),
+                        height: 190,
+                        clipBehavior: Clip.antiAlias,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: context.border, width: 1),
                         ),
-                      ),
-                    DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            Colors.transparent,
-                            Colors.black.withValues(alpha: 0.6),
-                          ],
-                          stops: [0.55, 1.0],
-                        ),
-                      ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.all(14),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          if (_event.status == 'active')
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 4,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppColors.accentPink,
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: const Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    Icons.circle,
-                                    color: Colors.white,
-                                    size: 8,
-                                  ),
-                                  SizedBox(width: 5),
-                                  Text(
-                                    'Live Now',
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          const Spacer(),
-                          Text(
-                            _event.title,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 22,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Row(
-                            children: [
-                              const Icon(
-                                Icons.calendar_today_rounded,
-                                size: 12,
-                                color: Colors.white70,
-                              ),
-                              const SizedBox(width: 6),
-                              Expanded(
-                                child: Text(
-                                  _formatDate(_event.startDate),
-                                  style: const TextStyle(
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            if (_event.bannerUrl != null)
+                              Image.network(_event.bannerUrl!, fit: BoxFit.cover)
+                            else
+                              Container(
+                                color: AppColors.sand,
+                                child: const Center(
+                                  child: Icon(
+                                    Icons.image_outlined,
+                                    size: 36,
                                     color: Colors.white70,
-                                    fontSize: 12,
                                   ),
                                 ),
                               ),
-                            ],
-                          ),
-                        ],
+                            if (_event.status == 'active')
+                              Positioned(
+                                top: 14,
+                                left: 14,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.accentPink,
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: const Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        Icons.circle,
+                                        color: Colors.white,
+                                        size: 8,
+                                      ),
+                                      SizedBox(width: 5),
+                                      Text(
+                                        'Live Now',
+                                        style: TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
+              ],
             ),
-          ],
-        ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: context.surface,
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: context.border, width: 1),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            const Icon(
-                              Icons.description_outlined,
-                              size: 18,
-                              color: AppColors.accentBlue,
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                'Description',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w700,
-                                  color: context.textPrimary,
-                                ),
-                              ),
-                            ),
-                            OutlinedButton.icon(
-                              onPressed: _openEditScreen,
-                              icon: const Icon(
-                                Icons.edit_outlined,
-                                size: 14,
-                                color: AppColors.accentBlue,
-                              ),
-                              label: const Text(
-                                'Edit',
-                                style: TextStyle(
-                                  color: AppColors.accentBlue,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              style: OutlinedButton.styleFrom(
-                                side: const BorderSide(
-                                  color: AppColors.accentBlue,
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(14),
-                                ),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 6,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 10),
-                        Text(
-                          _event.description ?? 'Belum ada deskripsi.',
-                          style: TextStyle(
-                            fontSize: 13,
-                            height: 1.5,
-                            color: context.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  const SizedBox(height: 16),
-
                   SizedBox(
                     width: double.infinity,
                     height: 54,
@@ -1549,8 +1611,193 @@ class _EventManageScreenState extends State<EventManageScreen> {
                       ),
                     ),
                   ),
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 54,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        gradient: AppColors.buttonGradient,
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: ElevatedButton.icon(
+                        onPressed: _openFormBuilder,
+                        icon: const Icon(
+                          Icons.dynamic_form_rounded,
+                          size: 22,
+                          color: Colors.white,
+                        ),
+                        label: Text(
+                          _event.formSchema.isEmpty
+                              ? 'Buat Formulir Pendaftaran'
+                              : 'Edit Formulir Pendaftaran',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 15,
+                          ),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.transparent,
+                          disabledBackgroundColor: Colors.transparent,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: context.surface,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: context.border, width: 1),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.accentBlue.withValues(alpha: 0.10),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: const Text(
+                                'Judul',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.accentBlue,
+                                ),
+                              ),
+                            ),
+                            const Spacer(),
+                            OutlinedButton.icon(
+                              onPressed: _openEditScreen,
+                              icon: const Icon(
+                                Icons.edit_outlined,
+                                size: 14,
+                                color: AppColors.accentBlue,
+                              ),
+                              label: const Text(
+                                'Edit',
+                                style: TextStyle(
+                                  color: AppColors.accentBlue,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              style: OutlinedButton.styleFrom(
+                                side: const BorderSide(
+                                  color: AppColors.accentBlue,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 6,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        Divider(
+                          height: 24,
+                          thickness: 1,
+                          color: context.border,
+                        ),
+                        Text(
+                          _event.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w800,
+                            color: context.textPrimary,
+                          ),
+                        ),
+                        if (_event.tagline != null &&
+                            _event.tagline!.isNotEmpty) ...[
+                          const SizedBox(height: 6),
+                          Text(
+                            _event.tagline!,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w500,
+                              color: context.textSecondary,
+                            ),
+                          ),
+                        ],
+                        Divider(
+                          height: 28,
+                          thickness: 1,
+                          color: context.border,
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.accentBlue.withValues(alpha: 0.10),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: const Text(
+                            'Deskripsi',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.accentBlue,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          _event.description ?? 'Belum ada deskripsi.',
+                          style: TextStyle(
+                            fontSize: 15,
+                            height: 1.6,
+                            color: context.textSecondary,
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.calendar_today_rounded,
+                              size: 13,
+                              color: context.textSecondary,
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                _event.endDate != null
+                                    ? '${_formatDate(_event.startDate)} — ${_formatDate(_event.endDate!)}'
+                                    : _formatDate(_event.startDate),
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: context.textSecondary,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
 
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 16),
 
                   Text(
                     'Event Assets',
@@ -1560,7 +1807,7 @@ class _EventManageScreenState extends State<EventManageScreen> {
                       color: context.textPrimary,
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 10),
                   _AssetCard(
                     icon: Icons.folder_shared_rounded,
                     iconBg: const Color(0xFFEDE7FF),
@@ -1578,7 +1825,7 @@ class _EventManageScreenState extends State<EventManageScreen> {
                     ),
                   ),
 
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 10),
 
                   _AssetCard(
                     icon: Icons.workspace_premium_rounded,
@@ -1597,7 +1844,7 @@ class _EventManageScreenState extends State<EventManageScreen> {
                     ),
                   ),
 
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 16),
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
@@ -1617,92 +1864,41 @@ class _EventManageScreenState extends State<EventManageScreen> {
                           ),
                         ),
                   const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: SizedBox(
-                          height: 42,
-                          child: OutlinedButton.icon(
-                            onPressed: _downloadingPdf ? null : _downloadPdf,
-                            icon: _downloadingPdf
-                                ? const SizedBox(
-                                    width: 14,
-                                    height: 14,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                    ),
-                                  )
-                                : const Icon(
-                                    Icons.picture_as_pdf_rounded,
-                                    size: 16,
-                                    color: AppColors.softBlue,
-                                  ),
-                            label: Text(
-                              _downloadingPdf
-                                  ? 'Menyiapkan...'
-                                  : 'Download PDF',
-                              style: const TextStyle(
-                                color: AppColors.softBlue,
-                                fontWeight: FontWeight.w600,
-                                fontSize: 13,
+                  SizedBox(
+                    width: double.infinity,
+                    height: 42,
+                    child: OutlinedButton.icon(
+                      onPressed: _downloadingPdf ? null : _downloadPdf,
+                      icon: _downloadingPdf
+                          ? const SizedBox(
+                              width: 14,
+                              height: 14,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
                               ),
+                            )
+                          : const Icon(
+                              Icons.picture_as_pdf_rounded,
+                              size: 16,
+                              color: AppColors.softBlue,
                             ),
-                            style: OutlinedButton.styleFrom(
-                              side: const BorderSide(color: AppColors.softBlue),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                            ),
-                          ),
+                      label: Text(
+                        _downloadingPdf ? 'Menyiapkan...' : 'Export Data Peserta (PDF)',
+                        style: const TextStyle(
+                          color: AppColors.softBlue,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 13,
                         ),
                       ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: SizedBox(
-                          height: 42,
-                          child: OutlinedButton.icon(
-                            onPressed: _uploadingCsv ? null : _uploadCsv,
-                            icon: _uploadingCsv
-                                ? const SizedBox(
-                                    width: 14,
-                                    height: 14,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                    ),
-                                  )
-                                : const Icon(
-                                    Icons.upload_file_rounded,
-                                    size: 16,
-                                    color: AppColors.softBlue,
-                                  ),
-                            label: Text(
-                              _uploadingCsv ? 'Memproses...' : 'Upload CSV',
-                              style: const TextStyle(
-                                color: AppColors.softBlue,
-                                fontWeight: FontWeight.w600,
-                                fontSize: 13,
-                              ),
-                            ),
-                            style: OutlinedButton.styleFrom(
-                              side: const BorderSide(color: AppColors.softBlue),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                            ),
-                          ),
+                      style: OutlinedButton.styleFrom(
+                        side: const BorderSide(color: AppColors.softBlue),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
                         ),
                       ),
-                    ],
-                  ),
-
-                  const SizedBox(height: 4),
-                  Text(
-                    'Format CSV: baris pertama header, kolom pertama = NIM/NIP',
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: context.textSecondary,
                     ),
                   ),
+
                   const SizedBox(height: 12),
 
                   FutureBuilder<List<Map<String, dynamic>>>(
@@ -1911,7 +2107,7 @@ class _EventManageScreenState extends State<EventManageScreen> {
                         ],
                       ),
                     ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 12),
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
@@ -2034,7 +2230,7 @@ class _EventManageScreenState extends State<EventManageScreen> {
                         ],
                       ),
                     ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 12),
                   Material(
                     // Material sebagai ancestor ListTile agar ink/ripple
                     // tetap terlihat, dengan tampilan card yang sama.
@@ -2062,10 +2258,10 @@ class _EventManageScreenState extends State<EventManageScreen> {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 16),
                   SizedBox(
                     width: double.infinity,
-                    height: 48,
+                    height: 50,
                     child: OutlinedButton.icon(
                       onPressed: () => Navigator.of(context).pop(_event),
                       icon: const Icon(
@@ -2077,14 +2273,19 @@ class _EventManageScreenState extends State<EventManageScreen> {
                         'Keluar dari Kelola Event',
                         style: TextStyle(
                           color: AppColors.softBlue,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.2,
                         ),
                       ),
                       style: OutlinedButton.styleFrom(
-                        side: const BorderSide(color: AppColors.softBlue),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
+                        backgroundColor: AppColors.softBlue.withValues(
+                          alpha: 0.06,
                         ),
+                        side: BorderSide(
+                          color: AppColors.softBlue.withValues(alpha: 0.45),
+                          width: 1.2,
+                        ),
+                        shape: const StadiumBorder(),
                       ),
                     ),
                   ),
@@ -2362,9 +2563,22 @@ class _QrDialogWidgetState extends State<_QrDialogWidget> {
               const SizedBox(height: 16),
               SizedBox(
                 width: double.infinity,
-                child: TextButton(
+                height: 44,
+                child: OutlinedButton(
                   onPressed: () => Navigator.of(context).pop(),
-                  child: const Text('Tutup'),
+                  style: OutlinedButton.styleFrom(
+                    side: BorderSide(color: context.border, width: 1),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  child: Text(
+                    'Tutup',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      color: context.textSecondary,
+                    ),
+                  ),
                 ),
               ),
             ],

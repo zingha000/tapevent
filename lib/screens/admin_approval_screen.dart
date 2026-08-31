@@ -148,8 +148,9 @@ class _AdminApprovalScreenState extends State<AdminApprovalScreen> {
                                 height: 46,
                                 child: ElevatedButton(
                                   onPressed: () {
-                                    if (reasonController.text.trim().isEmpty)
+                                    if (reasonController.text.trim().isEmpty) {
                                       return;
+                                    }
                                     Navigator.of(context).pop(true);
                                   },
                                   style: ElevatedButton.styleFrom(
@@ -456,8 +457,9 @@ class _AdminApprovalScreenState extends State<AdminApprovalScreen> {
       'Nov',
       'Des',
     ];
-    if (end == null)
+    if (end == null) {
       return '${start.day} ${months[start.month - 1]} ${start.year}';
+    }
     if (start.month == end.month && start.year == end.year) {
       return '${start.day}-${end.day} ${months[start.month - 1]} ${start.year}';
     }
@@ -482,7 +484,7 @@ class _AdminApprovalScreenState extends State<AdminApprovalScreen> {
             children: [
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+                padding: const EdgeInsets.fromLTRB(16, 16, 20, 28),
                 decoration: const BoxDecoration(
                   gradient: LinearGradient(
                     begin: Alignment.topLeft,

@@ -108,6 +108,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
     return Scaffold(
       backgroundColor: context.bg,
+      resizeToAvoidBottomInset: false,
       body: Stack(
         children: [
           // ===== Background saya =====
@@ -139,7 +140,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
                   child: Text(
                     'Data Pribadi',
                     style: TextStyle(
@@ -151,13 +152,18 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 ),
                 const SizedBox(height: 16),
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: Container(height: 1, color: context.border),
                 ),
                 const SizedBox(height: 8),
                 Expanded(
                   child: ListView(
-                    padding: const EdgeInsets.all(20),
+                    padding: EdgeInsets.fromLTRB(
+                      20,
+                      20,
+                      20,
+                      MediaQuery.viewInsetsOf(context).bottom + 20,
+                    ),
                     children: [
                       // ─── Avatar ───
                       Center(

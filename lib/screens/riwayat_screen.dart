@@ -106,6 +106,7 @@ class _RiwayatScreenState extends State<RiwayatScreen> {
             ),
           ),
           SafeArea(
+            top: false,
             child: RefreshIndicator(
               onRefresh: _refresh,
               child: CustomScrollView(
@@ -118,9 +119,10 @@ class _RiwayatScreenState extends State<RiwayatScreen> {
                           title: 'Riwayat',
                           subtitle: 'Event yang pernah kamu ikuti',
                           showBackButton: true,
+                          extendToTop: true,
                         ),
                         Padding(
-                          padding: const EdgeInsets.fromLTRB(20, 14, 20, 12),
+                          padding: const EdgeInsets.fromLTRB(16, 14, 20, 12),
                           child: Container(
                             height: 46,
                             padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -174,7 +176,7 @@ class _RiwayatScreenState extends State<RiwayatScreen> {
                                     as String? ??
                                 'Pengguna';
                             return Padding(
-                              padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+                              padding: const EdgeInsets.fromLTRB(16, 0, 20, 16),
                               child: Container(
                                 padding: const EdgeInsets.all(16),
                                 decoration: context.cardDecoration,
@@ -278,7 +280,7 @@ class _RiwayatScreenState extends State<RiwayatScreen> {
                     ),
                   ),
                   SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 110),
+                    padding: const EdgeInsets.fromLTRB(16, 0, 20, 110),
                     sliver: FutureBuilder<List<Event>>(
                       future: _historyFuture,
                       builder: (context, snapshot) {

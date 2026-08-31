@@ -19,10 +19,10 @@ List<StaticScheduleEvent> staticScheduleEvents(DateTime now) {
   final base = DateTime(now.year, now.month, now.day);
   return [
     StaticScheduleEvent(
-      date: base.add(const Duration(days: 1)),
-      title: 'Seminar Digitalisasi Pendidikan',
+      date: DateTime(now.year, now.month, 29),
+      title: 'Workshop Pemrograman Flutter & Supabase',
       organizer: 'BEM Fakultas Teknik',
-      category: 'Seminar',
+      category: 'Workshop',
     ),
     StaticScheduleEvent(
       date: base.add(const Duration(days: 5)),

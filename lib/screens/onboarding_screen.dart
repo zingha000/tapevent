@@ -62,14 +62,14 @@ class OnboardingScreen extends StatelessWidget {
             child: Align(
               alignment: Alignment.bottomCenter,
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
+                padding: const EdgeInsets.fromLTRB(20, 24, 24, 24),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     // ---- Tagline (kata besar) ----
                     const Text(
-                      'Kelola event kampus jadi mudah',
+                      'Mudah cepat dan bebas antre',
                       style: TextStyle(
                         fontSize: 28,
                         height: 1.2,
@@ -80,12 +80,11 @@ class OnboardingScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 12),
 
-                    // ---- Lorem ipsum (kata lebih kecil) ----
+                    // ---- Deskripsi singkat fitur TapEvent ----
                     const Text(
-                      'Lorem ipsum dolor sit amet, consectetur adipiscing elit. '
-                      'Sed do eiusmod tempor incididunt ut labore et dolore magna '
-                      'aliqua. Ut enim ad minim veniam, quis nostrud exercitation '
-                      'ullamco laboris nisi ut aliquip ex ea commodo consequat.',
+                      'Daftar event kampus jadi lebih praktis. Cari event favorit, '
+                      'daftar online tanpa antre, dapat notifikasi jadwal, '
+                      'dan pantau status kehadiranmu langsung dari satu aplikasi.',
                       style: TextStyle(
                         fontSize: 13,
                         height: 1.5,
@@ -159,7 +158,7 @@ class _SecondaryButton extends StatelessWidget {
           style: const TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.bold,
-            color: Color(0xFFB80028),
+            color: Color(0xFF1F2430),
           ),
         ),
       ),

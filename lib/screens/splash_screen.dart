@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../main.dart' show supabase;
+import 'main_shell.dart';
 import 'onboarding_screen.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -42,12 +44,17 @@ class _SplashScreenState extends State<SplashScreen>
     _goToOnboarding();
   }
 
-  /// Navigasi otomatis ke [OnboardingScreen] setelah 3 detik.
+  /// Navigasi otomatis setelah 3 detik:
+  /// langsung ke [MainShell] jika sesi masih aktif, selain itu ke onboarding.
   Future<void> _goToOnboarding() async {
     await Future.delayed(const Duration(seconds: 3));
     if (!mounted) return; // Cegah error jika widget sudah di-unmount.
+    final hasSession = supabase.auth.currentSession != null;
     Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => const OnboardingScreen()),
+      MaterialPageRoute(
+        builder: (_) =>
+            hasSession ? const MainShell() : const OnboardingScreen(),
+      ),
     );
   }
 
@@ -98,15 +105,14 @@ class _SplashScreenState extends State<SplashScreen>
                           borderRadius: BorderRadius.circular(24),
                         ),
                         child: Image.asset(
-                          'assets/images/logo.png',
+                          'assets/images/logo_depan.png',
                           fit: BoxFit.contain,
                         ),
                       ),
-                      const SizedBox(height: 20),
-
+                      const SizedBox(height: 8),
                       // ---- Tagline ----
                       const Text(
-                        'Kelola event kampus jadi mudah',
+                        'Mudah cepat dan bebas antre',
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w400,

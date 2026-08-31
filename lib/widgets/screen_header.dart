@@ -7,6 +7,7 @@ class ScreenHeader extends StatelessWidget {
   final Widget? trailing;
   final Widget? child;
   final bool showBackButton;
+  final bool extendToTop;
 
   const ScreenHeader({
     super.key,
@@ -15,13 +16,15 @@ class ScreenHeader extends StatelessWidget {
     this.trailing,
     this.child,
     this.showBackButton = false,
+    this.extendToTop = false,
   });
 
   @override
   Widget build(BuildContext context) {
+    final topPad = extendToTop ? MediaQuery.paddingOf(context).top + 24 : 24.0;
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.fromLTRB(20, 24, 20, child != null ? 16 : 26),
+      padding: EdgeInsets.fromLTRB(16, topPad, 20, child != null ? 16 : 26),
       decoration: const BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,

@@ -4,7 +4,7 @@ import '../theme/app_icons.dart';
 import '../services/profile_service.dart';
 import '../main.dart' show supabase, toggleDarkMode;
 import '../utils/static_content.dart';
-import 'login_screen.dart';
+import 'onboarding_screen.dart';
 import 'edit_profile_screen.dart';
 import 'change_password_screen.dart';
 import 'static_info_screen.dart';
@@ -38,7 +38,7 @@ class _SayaScreenState extends State<SayaScreen> {
     await supabase.auth.signOut();
     if (!mounted) return;
     Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => const LoginScreen()),
+      MaterialPageRoute(builder: (_) => const OnboardingScreen()),
       (route) => false,
     );
   }
@@ -55,6 +55,7 @@ class _SayaScreenState extends State<SayaScreen> {
             child: Image.asset('assets/images/bg1_home.png', fit: BoxFit.cover),
           ),
           SafeArea(
+            top: false,
             child: ListView(
               padding: EdgeInsets.zero,
               children: [
@@ -77,7 +78,12 @@ class _SayaScreenState extends State<SayaScreen> {
                           ),
                           child: Container(
                             width: double.infinity,
-                            padding: const EdgeInsets.fromLTRB(20, 24, 20, 16),
+                            padding: EdgeInsets.fromLTRB(
+                              16,
+                              MediaQuery.paddingOf(context).top + 24,
+                              20,
+                              16,
+                            ),
                             decoration: const BoxDecoration(
                               gradient: LinearGradient(
                                 begin: Alignment.topLeft,
@@ -224,7 +230,7 @@ class _SayaScreenState extends State<SayaScreen> {
                         if (isAdmin) ...[
                           const SizedBox(height: 20),
                           Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 20),
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
                             child: GestureDetector(
                               onTap: () {
                                 Navigator.push(
@@ -304,7 +310,7 @@ class _SayaScreenState extends State<SayaScreen> {
                   },
                 ),
 
-                const SizedBox(height: 20),
+                const SizedBox(height: 12),
                 _SectionLabel('Akun'),
                 _MenuCard(
                   children: [
@@ -350,11 +356,11 @@ class _SayaScreenState extends State<SayaScreen> {
                   ],
                 ),
 
-                const SizedBox(height: 14),
+                const SizedBox(height: 8),
                 _SectionLabel('Preferensi'),
                 _MenuCard(children: [_DarkModeTile(isDark: isDark)]),
 
-                const SizedBox(height: 14),
+                const SizedBox(height: 8),
                 _SectionLabel('Lainnya'),
                 _MenuCard(
                   children: [
@@ -404,12 +410,12 @@ class _SayaScreenState extends State<SayaScreen> {
                   ],
                 ),
 
-                const SizedBox(height: 20),
+                const SizedBox(height: 16),
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: SizedBox(
                     width: double.infinity,
-                    height: 48,
+                    height: 50,
                     child: OutlinedButton.icon(
                       onPressed: _logout,
                       icon: Icon(
@@ -421,19 +427,24 @@ class _SayaScreenState extends State<SayaScreen> {
                         'Logout',
                         style: TextStyle(
                           color: AppColors.error,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.2,
                         ),
                       ),
                       style: OutlinedButton.styleFrom(
-                        side: const BorderSide(color: AppColors.error),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
+                        backgroundColor: AppColors.error.withValues(
+                          alpha: 0.05,
                         ),
+                        side: BorderSide(
+                          color: AppColors.error.withValues(alpha: 0.45),
+                          width: 1.2,
+                        ),
+                        shape: const StadiumBorder(),
                       ),
                     ),
                   ),
                 ),
-                const SizedBox(height: 110),
+                const SizedBox(height: 200),
               ],
             ),
           ),
@@ -478,7 +489,7 @@ class _SectionLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
+      padding: const EdgeInsets.fromLTRB(16, 8, 20, 4),
       child: Text(
         text,
         style: TextStyle(
@@ -498,7 +509,7 @@ class _MenuCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
+      padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Material(
         // Material sebagai ancestor ListTile agar ink/ripple tetap terlihat.
         clipBehavior: Clip.antiAlias,
